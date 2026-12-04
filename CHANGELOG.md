@@ -4,6 +4,44 @@ All notable changes to `dsh-plugin-pwsh7` are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+## [0.7.3] - 2026-12-04
+### Fixed
+
+- **Launcher scripts run again (issue #1).** The dynamic-invocation refusal is now applied to
+  command text only. A script that resolves its interpreter into a variable and forwards to it —
+  `$exe = Get-Command pwsh.exe; & $exe.Source ...`, `& $pythonPath @argv` — is still inspected for
+  removal commands and then allowed, while `& $var` typed on the command line is still refused.
+  The nested reference scan masks PowerShell comments (line comments and `<# ... #>` blocks,
+  including comment-based help) outside quoted strings before it extracts script references, so a
+  launcher that documents its own invocation (`.EXAMPLE  pwsh -File .\launcher.ps1 ...`) is no
+  longer rejected, and a quoted path containing `#` is still resolved and inspected. Deletion
+  detection is unchanged: a body with `Remove-Item`, the .NET delete APIs, `cmd /c del` or
+  `Clear-RecycleBin` is still refused, including through nested scripts.
+- **Non-ASCII paths reach the Recycle Bin (PR #2).** The recycle helper read its JSON payload from
+  stdin with the console input code page — CP936 on a zh-CN Windows — so a path such as
+  `C:\...\中文目录` failed with `Bad JSON escape sequence: \未` and the deletion was refused. It now
+  sets `[Console]::InputEncoding = UTF8` before reading stdin, matching the UTF-8 bytes the bridge
+  writes. Paths that mix non-ASCII characters, spaces and brackets (`中文 目录 [a b]\文件.txt`)
+  recycle and leave an `$I` record naming the exact path; ASCII paths are unchanged.
+- **Diagnose prints non-ASCII paths correctly (issue #3).** Both probes started by `shell_router
+  diagnose` (`[1] pwsh version` and `[2] pwsh workspace write`) now begin with the executor's UTF-8
+  output preamble, so the `(Get-Location).Path` line of a Chinese working directory is no longer
+  mojibake: the child used to emit CP936 bytes that the host decoded as UTF-8. The preamble stays
+  pure ASCII because the `-Command` argument itself is decoded with the console code page.
+
+### Added
+
+- Real-child regressions for the three defects, replacing the fake-spawn blind spot: the recycle
+  helper's stdin decode under a simulated CP936 console, both diagnosis probes in a temporary
+  directory with a Chinese name (asserting the reported `(Get-Location).Path`), launcher bodies with
+  variable-based invocation and with comment-based help that references the script itself, and a
+  nested script whose body still contains a removal command (must stay refused).
+- `scripts/smoke-local-dsh.mjs`, an isolated smoke check that imports the plugin against the
+  installed DSH (real `LocalSubprocessRuntime`, no host restart) and verifies the Unicode diagnosis
+  path on the machine.
+
 ## [0.7.2] - 2026-11-26
 ### Added
 

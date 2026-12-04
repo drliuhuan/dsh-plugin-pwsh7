@@ -171,7 +171,12 @@ protection on.
 command position) is refused when the body contains a removal command — script bodies are outside
 the text guard, and this check applies in every sandbox mode. Scripts that cannot be read, or are
 larger than 2 MB, are refused rather than run uninspected. A script created and executed inside the
-same command remains a documented gap.
+same command remains a documented gap. Variable-based invocation inside an inspected script body is
+allowed: a launcher that resolves its interpreter into a variable and forwards to it
+(`& $exe.Source @args`) is checked for removal commands, not refused as uninspectable — the
+dynamic-invocation refusal stays on the command line. Comment-based help is ignored by the nested
+reference scan, so a script whose `<# .EXAMPLE #>` block shows its own `pwsh -File` invocation is
+not rejected, while a quoted path containing `#` is still resolved and inspected.
 
 Command comments (including the old `# dsh-pwsh7: user-approved script deletions` marker)
 never authorize a bypass. Script dependencies are inspected recursively, with cycle and size/depth

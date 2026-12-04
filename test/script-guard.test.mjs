@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { destructiveCommandReason } from '../lib/rules.mjs';
 
 import {
   SCRIPT_OVERRIDE_MARKER,
@@ -19,6 +20,37 @@ const makeDir = (t) => {
   t.after(() => import('node:fs').then((fs) => fs.rmSync(dir, { recursive: true, force: true })));
   return dir;
 };
+
+test('issue #1: launchers allow variable invocation only inside inspected script bodies', (t) => {
+  const dir = makeDir(t);
+  const script = join(dir, 'launcher.ps1');
+  for (const body of ['& $python @argv', '& $exe.Source @args', '$v = (& $py --version 2>&1) -join ""']) {
+    writeFileSync(script, body);
+    assert.equal(scriptRefusalReason(`pwsh -File "${script}"`, dir), null);
+    assert.equal(scriptRefusalReason(`& '${script}'`, dir), null);
+  }
+  for (const command of ['& $var', '. $profile', '& ($exe)']) {
+    assert.match(destructiveCommandReason(command), /dynamic command invocation/);
+  }
+  for (const body of ['& $python @argv; Remove-Item x', 'iex $code', 'pwsh -EncodedCommand AAA', '[IO.File]::Delete("x")']) {
+    writeFileSync(script, body);
+    assert.notEqual(scriptRefusalReason(`& '${script}'`, dir), null);
+  }
+});
+
+test('issue #1: help comments do not become nested script invocations', (t) => {
+  const dir = makeDir(t);
+  const script = join(dir, 'launcher.ps1');
+  writeFileSync(script, '<#\n.EXAMPLE\npwsh -File ./missing.ps1\n<# nested comment #>\n#>\n# & ./also-missing.ps1\n& $python @argv');
+  assert.equal(scriptRefusalReason(`& '${script}'`, dir), null);
+  const child = join(dir, 'child#name.ps1');
+  writeFileSync(child, 'Remove-Item x');
+  writeFileSync(script, `# harmless help\n& '${child}'`);
+  assert.match(scriptRefusalReason(`& '${script}'`, dir), /removal command/);
+  // Deletion checks intentionally continue to inspect the raw source.
+  writeFileSync(script, '# Remove-Item x');
+  assert.match(scriptRefusalReason(`& '${script}'`, dir), /removal command/);
+});
 
 test('a script body with a removal command is refused', (t) => {
   const dir = makeDir(t);
