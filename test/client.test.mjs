@@ -19,7 +19,7 @@ const CLIENT_SOURCE = fs.readFileSync(path.join(ROOT, 'client.js'), 'utf8');
 /** Self-check ids the host reports; each title comes from `selfcheck.<id>`. */
 const SELFCHECK_IDS = [
   'plugin-version', 'route', 'executable', 'version', 'config', 'install',
-  'path-env', 'shipped', 'sandbox', 'install-job', 'routes',
+  'path-env', 'shipped', 'sandbox', 'install-job', 'routes', 'executor-runtime',
 ];
 
 /** Settings-page copy that must exist in BOTH dictionaries. */
@@ -396,6 +396,45 @@ function renderDialog(host) {
   assert.equal(booted.registrations.length, 3);
   return tree;
 }
+
+test('a persistent executor fault is shown even when the setup dialog is closed', () => {
+  const host = { found: true, runtimeHealth: { status: 'conflict', issueId: 'incident-1' } };
+  const booted = boot(new Map([[0, host], [1, false]]));
+  const tree = renderSlot(booted, 'shell.overlay');
+  assert.match(textOf(tree), /Another executor owns/);
+  assert.match(textOf(tree), /pwsh-sandbox/);
+  assert.match(textOf(tree), /disable and re-enable pwsh7-executor/);
+  assert.match(textOf(tree), /save your work and restart DSH/);
+  assert.equal(findNode(tree, (node) => node.props?.role === 'dialog').length, 0, 'notice does not open a modal or steal focus');
+  const dismiss = findByAction(tree, 'runtime-dismiss')[0];
+  assert.ok(dismiss);
+  dismiss.props.onClick();
+  assert.ok(booted.captured.setters.includes('incident-1'));
+});
+
+test('healthy and settling executor states do not open a warning', () => {
+  for (const status of ['ready', 'starting', 'unknown']) {
+    const tree = renderSlot(boot(new Map([[0, { found: true, runtimeHealth: { status } }], [1, false]])), 'shell.overlay');
+    assert.equal(tree, null);
+  }
+});
+
+test('closed setup keeps polling for runtime faults when EventSource is unavailable', (t) => {
+  const booted = boot(new Map([[0, { found: true }], [1, false]]), {
+    fetch: async () => ({ ok: true, json: async () => ({ found: true }) }),
+  });
+  t.after(() => booted.captured.dispose());
+  renderSlot(booted, 'shell.overlay');
+  booted.captured.runEffects();
+  assert.ok([...booted.captured.timers.values()].includes('interval'));
+});
+
+test('settings keeps recovery instructions visible for an executor fault', () => {
+  const tree = renderSettings(new Map([[0, makeState({ runtimeHealth: { status: 'missing', issueId: 'incident-2' } })]]));
+  assert.match(textOf(tree), /shell service is unavailable/);
+  assert.match(textOf(tree), /pwsh7-executor/);
+  assert.match(textOf(tree), /Reinstalling PowerShell/);
+});
 
 test('the dialog renders a downloading state with a progress bar', () => {
   const tree = renderDialog({

@@ -6,6 +6,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.7.4] - 2026-12-04
+### Added
+
+- Independent, read-only executor health monitoring. Persistent missing or foreign `shell`
+  services produce a dismissible Web notice with recovery steps after a six-second grace period,
+  with details in Settings, status, self-check and host logs. Notices clear on recovery; unchanged
+  faults do not repeatedly publish. Monitoring never toggles plugins or interrupts commands.
+- A stable executor marker that works through Cordis service proxies, plus regressions for
+  transient reloads, persistent conflicts, recovery, state delivery and Web notices.
+
 ## [0.7.3] - 2026-12-04
 ### Fixed
 

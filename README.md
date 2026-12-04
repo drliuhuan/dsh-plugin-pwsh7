@@ -1,5 +1,21 @@
 # dsh-plugin-pwsh7
 
+### Missing pwsh tool after an online install or upgrade
+
+DSH may load the replacement executor before the previous owner releases the `shell` service.
+The independent router entry now observes the active executor and, after a fault persists for
+about six seconds, shows a dismissible Web notice with recovery steps. Settings and
+`shell_router selfcheck` also report it. The notice clears when the plugin executor is active.
+Observation does not run commands, toggle executors, or restart DSH.
+
+Wait for running commands to finish. In DSH plugin configuration, confirm `pwsh-sandbox` is
+disabled, then disable and re-enable `pwsh7-executor`. If necessary, save your work and restart
+DSH. Reinstalling PowerShell/the plugin or disabling deletion protection is unnecessary;
+switching to the `system` route does not reload the executor.
+
+The notice requires the router entry and Web client to load. It cannot appear if the entire
+bundle fails to load, and it does not fix the host's reload ordering.
+
 [![npm version](https://img.shields.io/npm/v/dsh-plugin-pwsh7.svg)](https://www.npmjs.com/package/dsh-plugin-pwsh7)
 [![license](https://img.shields.io/npm/l/dsh-plugin-pwsh7.svg)](https://github.com/drliuhuan/dsh-plugin-pwsh7/blob/main/LICENSE)
 

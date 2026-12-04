@@ -47,13 +47,20 @@
    */
   var SELFCHECK_IDS = [
     'plugin-version', 'route', 'executable', 'version', 'config', 'install',
-    'path-env', 'shipped', 'sandbox', 'install-job', 'routes'
+    'path-env', 'shipped', 'sandbox', 'install-job', 'routes', 'executor-runtime'
   ];
 
   /** Progress polling remains a safety net for a browser without EventSource. */
   var POLL_MS = 3000;
 
   var EN = {
+    runtimeTitle: 'The PowerShell plugin executor is not ready',
+    runtimeMissing: 'The shell service is unavailable. This can happen while DSH reloads plugins after an online install or upgrade.',
+    runtimeConflict: 'Another executor owns the shell service. The plugin route and deletion protection have not been confirmed.',
+    runtimeSteps: 'Wait for running commands to finish. In DSH plugin configuration, confirm pwsh-sandbox is disabled, then disable and re-enable pwsh7-executor. If this does not help, save your work and restart DSH.',
+    runtimeNoInstall: 'Reinstalling PowerShell or turning off deletion protection will not fix this loading problem.',
+    runtimeDismiss: 'Dismiss this notice',
+    'selfcheck.executor-runtime': 'Active plugin executor',
     title: 'PowerShell 7 is required',
     titleReady: 'PowerShell 7 setup',
     lead: 'PowerShell 7 was not found on this machine.',
@@ -263,6 +270,13 @@
   };
 
   var ZH = {
+    runtimeTitle: 'PowerShell 插件执行器尚未就绪',
+    runtimeMissing: 'shell 服务当前不可用，在线安装或升级后的插件重载可能导致这种情况。',
+    runtimeConflict: 'shell 服务被其他执行器占用，尚未确认插件路由及删除保护已生效。',
+    runtimeSteps: '请先等待正在运行的命令结束。打开 DSH 插件配置，确认 pwsh-sandbox 已禁用，再将 pwsh7-executor 禁用后重新启用。若仍未恢复，请保存工作并重启 DSH。',
+    runtimeNoInstall: '无需重装 PowerShell，也不要通过关闭删除保护来处理此加载问题。',
+    runtimeDismiss: '暂时关闭此提示',
+    'selfcheck.executor-runtime': '插件执行器运行状态',
     title: '需要 PowerShell 7',
     titleReady: 'PowerShell 7 设置',
     lead: '这个部署会把 pwsh 工具交给 PowerShell 7 执行，但这台电脑上没有找到 pwsh.exe。',
@@ -721,6 +735,20 @@
   }
 
   /** Contract order for self-check ids, so the page never reorders the host's answer. */
+  function runtimeWarning(health, t, floating, onDismiss) {
+    if (!health || (health.status !== 'missing' && health.status !== 'conflict')) return null;
+    return React.createElement('div', {
+      key: 'runtime-warning', className: 'pwsh7_warnBox', role: 'status',
+      'data-runtime-status': health.status,
+      style: floating ? { position: 'fixed', bottom: '88px', right: '20px', maxWidth: '440px', maxHeight: '65vh', overflow: 'auto', zIndex: 1000, pointerEvents: 'auto', padding: '16px', background: 'var(--dsw-alias-bg-base,#202020)', color: 'var(--dsw-alias-text-primary,#eee)' } : undefined
+    },
+    React.createElement('strong', null, t('runtimeTitle')),
+    React.createElement('p', null, t(health.status === 'missing' ? 'runtimeMissing' : 'runtimeConflict')),
+    React.createElement('p', null, t('runtimeSteps')),
+    React.createElement('p', null, t('runtimeNoInstall')),
+    onDismiss ? React.createElement('button', { type: 'button', className: 'pwsh7_button', 'data-action': 'runtime-dismiss', onClick: onDismiss }, t('runtimeDismiss')) : null);
+  }
+
   function selfcheckRank(id) {
     var at = SELFCHECK_IDS.indexOf(id);
     return at === -1 ? SELFCHECK_IDS.length : at;
@@ -1227,8 +1255,8 @@
       refresh();
       void checkLatest();
       // SSE stays connected while the dialog is closed: missingSeq is what re-opens it. The
-      // periodic poll is only the fallback while the dialog is open, and a hidden tab drops both
-      // so an idle page does not keep asking the host for snapshots.
+      // periodic poll is a fallback while the dialog is open or SSE is unavailable. A hidden tab
+      // drops both, and a working SSE connection needs no background polling.
       connectEvents();
       function onVisibility() {
         if (typeof document === 'undefined' || typeof document.visibilityState !== 'string') return;
@@ -1246,7 +1274,7 @@
         }
         refresh();
         connectEvents();
-        if (openRef.current === true) startPolling();
+        if (openRef.current === true || source.current === null) startPolling();
       }
       if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
         document.addEventListener('visibilitychange', onVisibility);
@@ -1268,10 +1296,10 @@
       };
     }, []);
 
-    // Poll only while the dialog is actually open; a dismissed dialog is driven by SSE alone.
+    // A closed dialog must still receive runtime faults on browsers without EventSource.
     React.useEffect(function () {
       var hidden = typeof document !== 'undefined' && document.visibilityState === 'hidden';
-      if (open === true && !hidden) startPolling();
+      if ((open === true || source.current === null) && !hidden) startPolling();
       else stopPolling();
     }, [open]);
 
@@ -1302,7 +1330,17 @@
       };
     }, [open]);
 
-    if (!open || host === null) return null;
+    var runtimeDismissed = React.useState(null);
+    if (host === null) return null;
+    var health = host.runtimeHealth;
+    if (!open) {
+      if (health && health.issueId !== runtimeDismissed[0]) {
+        var warning = runtimeWarning(health, t, true, function () { runtimeDismissed[1](health.issueId); });
+        if (warning) return React.createElement(React.Fragment, null,
+          React.createElement('style', { dangerouslySetInnerHTML: { __html: CSS } }), warning);
+      }
+      return null;
+    }
 
     var phase = typeof host.phase === 'string' ? host.phase : 'idle';
     var working = busyPhase(phase);
@@ -1784,6 +1822,7 @@
             { key: 'lead', className: 'pwsh7_description' },
             host.found === true ? t('leadReady') : t('lead')
           ),
+          runtimeWarning(health, t, false),
           React.createElement('div', { key: 'body', className: 'pwsh7_body' }, body),
           React.createElement('div', { key: 'footer', className: 'pwsh7_footer' }, footer)
         )
@@ -2951,6 +2990,7 @@
             'div',
             { key: 'inner', className: 'pwsh7_setInner' },
             header,
+            runtimeWarning(host.raw.runtimeHealth, t, false),
             progressCard,
             installCard,
             routeCard,

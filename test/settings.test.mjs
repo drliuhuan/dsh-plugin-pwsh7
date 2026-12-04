@@ -36,6 +36,7 @@ import {
 } from '../lib/setup-service.mjs';
 import { createSetupHandlers, setupRouteRows } from '../lib/setup-routes.mjs';
 import { SELFCHECK_IDS, runSelfcheck } from '../lib/selfcheck.mjs';
+import { EXECUTOR_MARKER } from '../lib/runtime-health.mjs';
 import { removeManagedUserInstall } from '../lib/maintenance.mjs';
 import {
   configFile,
@@ -935,6 +936,7 @@ test('selfcheck is fully green on a healthy plugin-managed install', async (t) =
   const state = fakeState({ found: true, pwshPath: pwshExe, config });
   const ctx = {
     get(name) {
+      if (name === 'shell') return { [EXECUTOR_MARKER]: true };
       if (name !== 'sandboxPolicy') return undefined;
       return { resolve: () => ({ mode: 'workspace-write', workspaceRoot: 'C:\\workspace' }) };
     },

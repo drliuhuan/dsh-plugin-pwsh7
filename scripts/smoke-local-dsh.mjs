@@ -6,16 +6,31 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { shipped } from '../lib/shipped.mjs';
 import { runDiagnosis } from '../lib/status.mjs';
+import { EXECUTOR_MARKER, inspectExecutor } from '../lib/runtime-health.mjs';
 
-const { Context } = shipped('@deepseek-ai/cordis');
+const { Context, Service } = shipped('@deepseek-ai/cordis');
 const { LocalSubprocessRuntime } = shipped('@deepseek-ai/dsh-subprocess-local');
 // Importing the executor checks its compatibility with this installation's shipped superclass.
-await import('../lib/executors/pwsh.mjs');
+const { default: RouterExecutor } = await import('../lib/executors/pwsh.mjs');
 const ctx = new Context();
 const fiber = ctx.plugin(LocalSubprocessRuntime);
 const cwd = mkdtempSync(join(tmpdir(), 'pwsh7-本机DSH-'));
 try {
   await fiber.inertia;
+  // Validate the production marker getter through a real Cordis service proxy, with no live host.
+  class ProbeShell extends Service {
+    constructor(ctx) { super(ctx, 'shell'); }
+    get [EXECUTOR_MARKER]() { return RouterExecutor.prototype[EXECUTOR_MARKER]; }
+  }
+  const probeFiber = ctx.plugin(ProbeShell);
+  try {
+    await probeFiber.inertia;
+    assert.equal(inspectExecutor(ctx).status, 'ready');
+  } finally {
+    await probeFiber.dispose();
+  }
+  assert.equal(inspectExecutor(ctx).status, 'missing');
+  console.log('PASS: executor marker survives the local DSH Cordis service proxy; unload is detected.');
   const subprocess = ctx.get('subprocess');
   assert.ok(subprocess, 'DSH subprocess service loaded');
   const pwsh = await subprocess.resolveExecutable(process.env.DSH_PWSH7_TEST_EXE ?? 'pwsh', {});
