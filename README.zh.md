@@ -54,8 +54,8 @@ Windows PowerShell 5.1。本插件保留官方执行器，只覆盖 `pwshPath` �
 ## 环境要求
 
 - Windows 10/11。
-- 支持 bundle 的 DSH profile（`@deepseek-ai/dsh-base` / Web profile）。已在 DSH desktop
-  0.2.1-rc.3 上验证。
+- 支持 bundle 的 DSH profile（`@deepseek-ai/dsh-base` / Web profile）。支持 DSH 0.2.0
+  及以上（`engines.dsh: >=0.2.0-0`），已在 DSH desktop 0.3.0-rc.2 上验证。
 - Node.js >= 22 仅运行仓库测试时需要。
 
 ## 安装
@@ -63,7 +63,7 @@ Windows PowerShell 5.1。本插件保留官方执行器，只覆盖 `pwshPath` �
 通过 DSH 插件管理器从 npm 安装：
 
 ```
-plugin_manager action=install_bundle target=dsh-plugin-pwsh7@0.5.0
+plugin_manager action=install_bundle target=dsh-plugin-pwsh7@0.7.5
 ```
 
 或从本地目录安装（目录安装会链接源码，便于开发）：

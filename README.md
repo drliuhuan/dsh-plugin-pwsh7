@@ -66,8 +66,8 @@ overrides only its `pwshPath` resolution:
 ## Requirements
 
 - Windows 10/11.
-- A DSH profile that supports bundles (`@deepseek-ai/dsh-base` / Web profile). Tested against
-  DSH desktop 0.2.1-rc.3.
+- A DSH profile that supports bundles (`@deepseek-ai/dsh-base` / Web profile). Supports DSH 0.2.0
+  and later (`engines.dsh: >=0.2.0-0`), tested against DSH desktop 0.3.0-rc.2.
 - Node.js >= 22 is only needed to run the repository test suite.
 
 ## Installation
@@ -75,7 +75,7 @@ overrides only its `pwshPath` resolution:
 Install from npm through the DSH plugin manager:
 
 ```
-plugin_manager action=install_bundle target=dsh-plugin-pwsh7@0.5.0
+plugin_manager action=install_bundle target=dsh-plugin-pwsh7@0.7.5
 ```
 
 Or install from a local checkout (a directory install links the checkout, which is convenient while

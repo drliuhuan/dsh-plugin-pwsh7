@@ -6,6 +6,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.7.5] - 2026-12-15
+### Changed
+
+- Declare compatibility with DSH 0.2.0 and later (`engines.dsh: >=0.2.0-0`), so DSH 0.3 and newer
+  releases load the plugin.
+
 ## [0.7.4] - 2026-12-04
 ### Added
 
