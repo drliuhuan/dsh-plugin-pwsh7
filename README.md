@@ -626,7 +626,7 @@ falls back to installing a separate per-user copy: the result names the concrete
 |---|---|
 | `index.js` | Bare package row: installs `shell_router`, the system-prompt section, setup/settings routes, and the reload hook |
 | `client.js` | Browser half: `shell.overlay` setup dialog plus the `settings.section` PowerShell 7 page with the installation picker, SSE + polling, install/route/select/uninstall/relocate/self-check actions, en/zh copy |
-| `lib/shipped.mjs` | Loads the shipped `@deepseek-ai/*` packages from the running DSH installation (`app.asar`) |
+| `lib/shipped.mjs` | Loads the shipped `@deepseek-ai/*` packages from the running DSH installation (Electron `app.asar` or plain-Node CLI) |
 | `lib/paths.mjs` | PowerShell 7 detection, version probing, `config.json` IO |
 | `lib/route.mjs` | Routing mode (plugin/system/pwsh5) persistence, the explicit `selectedPwshPath` selection, system-default and pwsh5 executable resolution, install and legacy-copy description |
 | `lib/install-plan.mjs` | Detects MSI/portable/Store/Chocolatey/Scoop/plugin installs from persisted PATH + registry and chooses the upgrade strategy; `listPwshInstallations()` enumerates every installation and probes its version for the Settings picker |
