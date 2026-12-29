@@ -6,6 +6,33 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.7.6] - 2026-12-29
+### Fixed
+
+- **Locate shipped `@deepseek-ai/*` packages under plain-Node CLI hosts (issue #4).** When running
+  under `dsh web` (or another plain-Node CLI host where `process.resourcesPath` is undefined and
+  `process.execPath` points at `node`), `lib/shipped.mjs` previously missed every candidate root
+  and `pwsh7-executor` failed to import, leaving the process with no `shell` service.
+  `appRootCandidates()` now preserves the existing Electron priority and adds `DSH_INSTALL_DIR`
+  (direct package dir, `resources/app[.asar]/dsh`, or `node_modules/@deepseek-ai/dsh`) and an
+  upward ancestor walk from `process.argv[1]` (supporting `file:` URLs, relative paths, symlinked
+  bin entries, and extensionless entries, filtering to directories with `package.json` or
+  `node_modules/@deepseek-ai/dsh`).
+- **Resolve non-hoisted dependencies through pnpm symlinks/junctions.** `resolveShipped()` now
+  tries `realpathSync(manifest)` before the lexical manifest path so strict pnpm installs find
+  sibling `@deepseek-ai/*` packages inside `.pnpm/.../node_modules`, while keeping the lexical
+  fallback for external `pnpm link` targets.
+- **Report the actual winning `appRoot` in `describeShippedResolution()`.** Cache `{ req, appRoot }`
+  instead of re-scanning candidates for the first directory with any `package.json`, returning
+  `null` when resolved from the plugin's own module location.
+
+### Added
+
+- `test/shipped.test.mjs`: 10 unit tests covering hoisted CLI layouts, deeper CLI entry paths,
+  strict pnpm symlink/junction installs, symlinked bin entrypoints, relative and extensionless
+  `argv[1]`, `DSH_INSTALL_DIR` variants, priority order, accurate `appRoot` reporting, failure
+  diagnostics, and default caching/reset.
+
 ## [0.7.5] - 2026-12-15
 ### Changed
 

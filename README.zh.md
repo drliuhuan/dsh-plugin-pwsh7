@@ -63,7 +63,7 @@ Windows PowerShell 5.1。本插件保留官方执行器，只覆盖 `pwshPath` �
 通过 DSH 插件管理器从 npm 安装：
 
 ```
-plugin_manager action=install_bundle target=dsh-plugin-pwsh7@0.7.5
+plugin_manager action=install_bundle target=dsh-plugin-pwsh7@0.7.6
 ```
 
 或从本地目录安装（目录安装会链接源码，便于开发）：
@@ -449,7 +449,7 @@ MSI → MSIX 的优先顺序（MSIXBUNDLE 与架构无关）。包管理器缺�
 |---|---|
 | `index.js` | 裸包名行：安装 `shell_router`、系统提示小节、安装/设置路由与热重载刷新 |
 | `client.js` | 浏览器半边：`shell.overlay` 安装弹窗 + 带安装选择下拉框的 `settings.section` PowerShell 7 设置页、SSE + 轮询、安装/路由/选择/卸载/迁移/自检操作、中英文案 |
-| `lib/shipped.mjs` | 从运行中的 DSH 安装（Electron `app.asar`）加载 `@deepseek-ai/*` 包 |
+| `lib/shipped.mjs` | 从运行中的 DSH 安装（Electron `app.asar` 或纯 Node CLI）加载 `@deepseek-ai/*` 包 |
 | `lib/paths.mjs` | PowerShell 7 路径探测、版本探测、`config.json` 读写 |
 | `lib/route.mjs` | 路由模式（plugin/system/pwsh5）持久化、显式 `selectedPwshPath` 选择、系统默认可执行文件与 pwsh5 解析、安装信息与旧并排副本描述 |
 | `lib/install-plan.mjs` | 从持久 PATH + 注册表识别 MSI/便携/Store/Chocolatey/Scoop/插件安装，并选择升级策略；`listPwshInstallations()` 枚举所有安装并探测版本，供设置页下拉框使用 |
