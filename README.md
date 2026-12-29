@@ -75,7 +75,7 @@ overrides only its `pwshPath` resolution:
 Install from npm through the DSH plugin manager:
 
 ```
-plugin_manager action=install_bundle target=dsh-plugin-pwsh7@0.7.5
+plugin_manager action=install_bundle target=dsh-plugin-pwsh7@0.7.6
 ```
 
 Or install from a local checkout (a directory install links the checkout, which is convenient while

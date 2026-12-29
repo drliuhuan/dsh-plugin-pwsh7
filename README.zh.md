@@ -63,7 +63,7 @@ Windows PowerShell 5.1。本插件保留官方执行器，只覆盖 `pwshPath` �
 通过 DSH 插件管理器从 npm 安装：
 
 ```
-plugin_manager action=install_bundle target=dsh-plugin-pwsh7@0.7.5
+plugin_manager action=install_bundle target=dsh-plugin-pwsh7@0.7.6
 ```
 
 或从本地目录安装（目录安装会链接源码，便于开发）：
